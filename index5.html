@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💻 LeetMetric</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #0d1117;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      text-align: center;
+      background: #161b22;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0, 255, 170, 0.2);
+      width: 350px;
+    }
+
+    h1 {
+      margin-bottom: 15px;
+    }
+
+    .user-container p {
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .user-input {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    input {
+      padding: 8px 30px 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #555;
+      width: 200px;
+      outline: none;
+      background: #0d1117;
+      color: white;
+    }
+
+    input:focus {
+      border-color: #00ffaa;
+    }
+
+    #clearBtn {
+      position: absolute;
+      right: 125px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 18px;
+      color: #888;
+      display: none;
+      user-select: none;
+    }
+
+    button {
+      padding: 8px 15px;
+      background: #00ffaa;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #000;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .loader {
+      border: 4px solid #333;
+      border-top: 4px solid #00ffaa;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+
+    @keyframes spin {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .error-box {
+      background: #ff4d4d;
+      color: white;
+      padding: 10px;
+      margin: 15px 0;
+      border-radius: 6px;
+    }
+
+    .progress {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+    }
+
+    .progress-item {
+      text-align: center;
+    }
+
+    .circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: conic-gradient(#333 0deg, #333 360deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    .card {
+      background: #21262d;
+      padding: 10px;
+      border-radius: 8px;
+      width: 80%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💻 LeetMetric</h1>
+
+    <div class="user-container">
+      <p>Enter your LeetCode username:</p>
+      <div class="user-input">
+        <input type="text" id="usernameInput" placeholder="Enter your username" />
+        <span id="clearBtn">×</span>
+        <button id="searchBtn">Search</button>
+      </div>
+    </div>
+
+    <div class="loader" id="loader" style="display:none;"></div>
+
+    <div class="error-box" id="errorBox" style="display:none;"></div>
+
+    <div class="stats-container" id="statsContainer" style="display:none;">
+      <div class="progress">
+        <div class="progress-item easy">
+          <div class="circle" id="easyCircle">
+            <span id="easyLabel">Easy</span>
+          </div>
+        </div>
+        <div class="progress-item medium">
+          <div class="circle" id="mediumCircle">
+            <span id="mediumLabel">Medium</span>
+          </div>
+        </div>
+        <div class="progress-item hard">
+          <div class="circle" id="hardCircle">
+            <span id="hardLabel">Hard</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cards" id="cardsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const searchBtn = document.getElementById("searchBtn");
+      const usernameInput = document.getElementById("usernameInput");
+      const clearBtn = document.getElementById("clearBtn");
+      const statsContainer = document.getElementById("statsContainer");
+      const cardsContainer = document.getElementById("cardsContainer");
+      const loader = document.getElementById("loader");
+      const errorBox = document.getElementById("errorBox");
+      const easyLabel = document.getElementById("easyLabel");
+      const mediumLabel = document.getElementById("mediumLabel");
+      const hardLabel = document.getElementById("hardLabel");
+      const easyCircle = document.getElementById("easyCircle");
+      const mediumCircle = document.getElementById("mediumCircle");
+      const hardCircle = document.getElementById("hardCircle");
+
+      // Show "clear" button when input has text
+      usernameInput.addEventListener("input", () => {
+        if (usernameInput.value.trim()) {
+          clearBtn.style.display = "inline";
+        } else {
+          clearBtn.style.display = "none";
+          clearData();
+        }
+      });
+
+      // Clear input and hide data
+      clearBtn.addEventListener("click", () => {
+        usernameInput.value = "";
+        clearBtn.style.display = "none";
+        clearData();
+      });
+
+      // Search Button Click
+      searchBtn.addEventListener("click", () => {
+        const username = usernameInput.value.trim();
+        if (!username) {
+          showError("Please enter a username!");
+          return;
+        }
+        fetchUserStats(username);
+      });
+
+      // Fetch Stats Function
+      async function fetchUserStats(username) {
+        searchBtn.disabled = true;
+        loader.style.display = "block";
+        statsContainer.style.display = "none";
+        errorBox.style.display = "none";
+
+        try {
+          const url = `https://leetcode-stats-api.herokuapp.com/${username}`;
+          const res = await fetch(url);
+          let data;
+
+          if (res.ok) {
+            data = await res.json();
+            if (!data || data.status === "error") throw new Error("User not found or API error");
+            console.log("LeetCode API Data:", data);
+          } else throw new Error(`Server error: ${res.status}`);
+
+          loader.style.display = "none";
+          statsContainer.style.display = "block";
+
+          animateCircle(easyCircle, easyLabel, data.easySolved, data.totalEasy);
+          animateCircle(mediumCircle, mediumLabel, data.mediumSolved, data.totalMedium);
+          animateCircle(hardCircle, hardLabel, data.hardSolved, data.totalHard);
+
+          cardsContainer.innerHTML = `
+            <div class="card">Total Solved: ${data.totalSolved}</div>
+            <div class="card">Ranking: ${data.ranking}</div>
+            <div class="card">Contribution Points: ${data.contributionPoints}</div>
+            <div class="card">Acceptance Rate: ${data.acceptanceRate}%</div>
+          `;
+
+        } catch (err) {
+          console.error("Error fetching data:", err.message);
+
+          // fallback mock data
+          const mockData = {
+            username,
+            totalSolved: 120,
+            easySolved: 50,
+            mediumSolved: 60,
+            hardSolved: 10,
+            totalEasy: 100,
+            totalMedium: 150,
+            totalHard: 50,
+            ranking: 12345,
+            contributionPoints: 350,
+            acceptanceRate: "65.4"
+          };
+
+          loader.style.display = "none";
+          statsContainer.style.display = "block";
+
+          animateCircle(easyCircle, easyLabel, mockData.easySolved, mockData.totalEasy);
+          animateCircle(mediumCircle, mediumLabel, mockData.mediumSolved, mockData.totalMedium);
+          animateCircle(hardCircle, hardLabel, mockData.hardSolved, mockData.totalHard);
+
+          cardsContainer.innerHTML = `
+            <div class="card">Total Solved: ${mockData.totalSolved}</div>
+            <div class="card">Ranking: ${mockData.ranking}</div>
+            <div class="card">Contribution Points: ${mockData.contributionPoints}</div>
+            <div class="card">Acceptance Rate: ${mockData.acceptanceRate}%</div>
+          `;
+
+          showError("⚠️ Unable to fetch from API. Showing mock data.");
+        } finally {
+          searchBtn.disabled = false;
+        }
+      }
+
+      // Clear UI
+      function clearData() {
+        statsContainer.style.display = "none";
+        cardsContainer.innerHTML = "";
+        errorBox.style.display = "none";
+        loader.style.display = "none";
+      }
+
+      // Animate circle progress
+      function animateCircle(circle, label, solved, total) {
+        let progress = 0;
+        const target = (solved / total) * 360;
+        const interval = setInterval(() => {
+          if (progress >= target) clearInterval(interval);
+          else progress += 3;
+          circle.style.background = `conic-gradient(#00ffaa ${progress}deg, #333 ${progress}deg)`;
+          label.textContent = `${solved}/${total}`;
+        }, 10);
+      }
+
+      function showError(msg) {
+        errorBox.style.display = "block";
+        errorBox.innerText = msg;
+      }
+    });
+  </script>
+</body>
+</html>
